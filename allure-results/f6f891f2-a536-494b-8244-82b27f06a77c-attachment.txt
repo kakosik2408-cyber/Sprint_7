@@ -1,0 +1,56 @@
+Тест упал: test_validate_required_fields[agapsidorov-qwerty789-None-400]
+Ошибка: self = <test_courier_creation.TestCreateCourier object at 0x00000215CE8C0DD0>, login = 'agapsidorov', password = 'qwerty789', first_name = None, expected_status = 400
+
+    @allure.title("TC-01: Проверка обязательных полей при создании курьера")
+    @allure.description("Верификация валидации обязательных полей: логин, пароль, имя")
+    @pytest.mark.parametrize("login, password, first_name, expected_status", [
+        (None, "testpass123", DataGenerator.JSON_NULL, 400),
+        (None, None, "Алексей", 400),
+        (None, DataGenerator.JSON_NULL, None, 400),
+        (None, "", "", 400),
+        (DataGenerator.JSON_NULL, "securepass456", "Иван", 400),
+        (DataGenerator.JSON_NULL, None, None, 400),
+        (DataGenerator.JSON_NULL, DataGenerator.JSON_NULL, "", 400),
+        (DataGenerator.JSON_NULL, "", DataGenerator.JSON_NULL, 400),
+        (DataGenerator.FAKER.user_name(), "qwerty789", None, 400),
+        (DataGenerator.FAKER.user_name(), None, "", 400),
+        (DataGenerator.FAKER.user_name(), DataGenerator.JSON_NULL, DataGenerator.JSON_NULL, 400),
+        (DataGenerator.FAKER.user_name(), "", "Дмитрий", 400),
+        ("", "password123", "", 400),
+        ("", None, DataGenerator.JSON_NULL, 400),
+        ("", DataGenerator.JSON_NULL, "Сергей", 400),
+        ("", "", None, 400),
+        (None, "mypassword", "Антон", 400),
+        (None, DataGenerator.JSON_NULL, "", 400),
+        (DataGenerator.JSON_NULL, "pass1234", None, 400),
+        ("testuser", "", "Владимир", 400),
+        (DataGenerator.FAKER.user_name(), "admin123", DataGenerator.JSON_NULL, 400),
+        (DataGenerator.FAKER.user_name(), None, "Павел", 400),
+        ("", "userpass567", DataGenerator.JSON_NULL, 400),
+        ("", DataGenerator.JSON_NULL, None, 400)
+    ])
+    def test_validate_required_fields(self, login, password, first_name, expected_status):
+        """Тест проверки обязательных полей с явным указанием ожидаемого статуса"""
+        test_description = f"Логин: {login}, Пароль: {password}, Имя: {first_name}"
+    
+        with allure.step(f"Подготовка тестовых данных: {test_description}"):
+            courier_data = DataGenerator.create_courier_data()
+            courier_data = DataGenerator.modify_data(courier_data, "login", login)
+            courier_data = DataGenerator.modify_data(courier_data, "password", password)
+            courier_data = DataGenerator.modify_data(courier_data, "firstName", first_name)
+    
+        with allure.step("Отправка запроса на создание курьера"):
+            response = requests.post(
+                Url.get_full_url(Url.CREATE_COURIER_ENDPOINT),
+                json=courier_data
+            )
+    
+        with allure.step("Проверка ответа сервера"):
+>           assert response.status_code == expected_status, (
+                f"Ожидался код {expected_status}, получен {response.status_code}"
+            )
+E           AssertionError: Ожидался код 400, получен 201
+E           assert 201 == 400
+E            +  where 201 = <Response [201]>.status_code
+
+tests\test_courier_creation.py:56: AssertionError

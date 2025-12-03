@@ -10,8 +10,34 @@ class TestCreateCourier:
 
     @allure.title("TC-01: Проверка обязательных полей при создании курьера")
     @allure.description("Верификация валидации обязательных полей: логин, пароль, имя")
-    @pytest.mark.parametrize("login, password, first_name", DataGenerator.COURIER_TEST_DATA_SET)
-    def test_validate_required_fields(self, login, password, first_name):
+    @pytest.mark.parametrize("login, password, first_name, expected_status", [
+        (None, "testpass123", DataGenerator.JSON_NULL, 400),
+        (None, None, "Алексей", 400),
+        (None, DataGenerator.JSON_NULL, None, 400),
+        (None, "", "", 400),
+        (DataGenerator.JSON_NULL, "securepass456", "Иван", 400),
+        (DataGenerator.JSON_NULL, None, None, 400),
+        (DataGenerator.JSON_NULL, DataGenerator.JSON_NULL, "", 400),
+        (DataGenerator.JSON_NULL, "", DataGenerator.JSON_NULL, 400),
+        (DataGenerator.FAKER.user_name(), "qwerty789", None, 400),  
+        (DataGenerator.FAKER.user_name(), None, "", 400),
+        (DataGenerator.FAKER.user_name(), DataGenerator.JSON_NULL, DataGenerator.JSON_NULL, 400),
+        (DataGenerator.FAKER.user_name(), "", "Дмитрий", 400),
+        ("", "password123", "", 400),
+        ("", None, DataGenerator.JSON_NULL, 400),
+        ("", DataGenerator.JSON_NULL, "Сергей", 400),
+        ("", "", None, 400),
+        (None, "mypassword", "Антон", 400),
+        (None, DataGenerator.JSON_NULL, "", 400),
+        (DataGenerator.JSON_NULL, "pass1234", None, 400),
+        ("testuser", "", "Владимир", 400),
+        (DataGenerator.FAKER.user_name(), "admin123", DataGenerator.JSON_NULL, 400),
+        (DataGenerator.FAKER.user_name(), None, "Павел", 400),
+        ("", "userpass567", DataGenerator.JSON_NULL, 400),
+        ("", DataGenerator.JSON_NULL, None, 400)
+    ])
+    def test_validate_required_fields(self, login, password, first_name, expected_status):
+        """Тест проверки обязательных полей с явным указанием ожидаемого статуса"""
         test_description = f"Логин: {login}, Пароль: {password}, Имя: {first_name}"
         
         with allure.step(f"Подготовка тестовых данных: {test_description}"):
@@ -22,70 +48,101 @@ class TestCreateCourier:
         
         with allure.step("Отправка запроса на создание курьера"):
             response = requests.post(
-                f'{Url.BASE_URL}{Url.CREATE_COURIER_ENDPOINT}', 
+                Url.get_full_url(Url.CREATE_COURIER_ENDPOINT),
                 json=courier_data
             )
         
         with allure.step("Проверка ответа сервера"):
-            assert response.status_code == 400, (
-                f"Ожидался код ошибки 400, получен {response.status_code}"
+            assert response.status_code == expected_status, (
+                f"Ожидался код {expected_status}, получен {response.status_code}"
             )
-            assert response.json() == {
-                "code": 400,
-                "message": "Недостаточно данных для создания учетной записи"
-            }, f'Некорректное сообщение об ошибке: {response.json()}'
-
+            
+            if expected_status == 400:
+                expected_response = DataGenerator.get_expected_response("COURIER_CREATE_MISSING_DATA")
+                assert response.json() == expected_response["body"], (
+                    f"Некорректное сообщение об ошибке. "
+                    f"Ожидалось: {expected_response['body']}, "
+                    f"Получено: {response.json()}"
+                )
+            elif expected_status == 201:
+                expected_response = DataGenerator.get_expected_response("COURIER_CREATE_SUCCESS")
+                assert response.json() == expected_response["body"], (
+                    f"Ожидался ответ подтверждения, получен {response.json()}"
+                )
+                login_response = requests.post(
+                    Url.get_full_url(Url.LOGIN_COURIER_ENDPOINT),
+                    data={"login": courier_data.get("login", ""), 
+                          "password": courier_data.get("password", "")}
+                )
+                if login_response.status_code == 200:
+                    courier_id = login_response.json()["id"]
+                    requests.delete(Url.get_full_url(Url.DELETE_COURIER_ENDPOINT + str(courier_id)))
 
     @allure.title("TC-02: Успешная регистрация нового курьера")
     @allure.description("Позитивный сценарий создания уникального курьера")
-    def test_successful_registration(self, create_courier, delete_courier):
-        with allure.step("Регистрация нового курьера в системе"):
-            response, courier_data = create_courier()
+    def test_successful_registration(self, create_and_delete_courier):
+        """Тест успешной регистрации курьера с использованием фикстуры"""
+        courier_data, courier_id = create_and_delete_courier
         
         with allure.step("Проверка успешного завершения операции"):
-            assert response.status_code == 201, f"Ожидался код 201, получен {response.status_code}"
-            assert response.json() == {'ok': True}, f'Ожидался подтверждающий ответ, получен {response.json()}'
-        
-        with allure.step("Очистка тестовых данных - удаление курьера"):
-            delete_response = delete_courier(courier_data)
-            assert delete_response.status_code == 200, f"Ошибка при удалении, код: {delete_response.status_code}"
-
+            assert courier_id is not None, "Курьер не был создан"
+            
+        with allure.step("Проверка возможности авторизации"):
+            login_response = requests.post(
+                Url.get_full_url(Url.LOGIN_COURIER_ENDPOINT),
+                data={
+                    "login": courier_data["login"],
+                    "password": courier_data["password"]
+                }
+            )
+            assert login_response.status_code == 200
+            assert "id" in login_response.json()
 
     @allure.title("TC-03: Регистрация с уже существующим логином")
     @allure.description("Попытка регистрации курьера с занятым логином")
-    def test_registration_with_existing_login(self, create_courier, delete_courier):
+    def test_registration_with_existing_login(self, create_and_delete_courier):
         with allure.step("Первичная регистрация курьера"):
-            first_response, original_data = create_courier()
-            assert first_response.status_code == 201, "Первичная регистрация не удалась"
+            courier_data, courier_id = create_and_delete_courier
+            assert courier_id is not None, "Первичная регистрация не удалась"
         
         with allure.step("Подготовка данных с тем же логином"):
-            duplicate_data = original_data.copy()
+            duplicate_data = courier_data.copy()
             duplicate_data['password'] = DataGenerator.generate_courier_password()
             duplicate_data["firstName"] = DataGenerator.generate_courier_first_name()
         
         with allure.step("Повторная регистрация с тем же логином"):
-            second_response, _ = create_courier(courier_data=duplicate_data)
-            assert second_response.status_code == 409, (
-                f"Ожидалась ошибка конфликта (409), получен код {second_response.status_code}"
+            response = requests.post(
+                Url.get_full_url(Url.CREATE_COURIER_ENDPOINT),
+                json=duplicate_data
             )
-        
-        with allure.step("Удаление тестового курьера"):
-            delete_courier(original_data)
-
+            
+            expected_response = DataGenerator.get_expected_response("COURIER_CREATE_DUPLICATE")
+            assert response.status_code == expected_response["status_code"], (
+                f"Ожидалась ошибка конфликта ({expected_response['status_code']}), "
+                f"получен код {response.status_code}"
+            )
+            assert response.json() == expected_response["body"], (
+                f"Некорректное сообщение об ошибке"
+            )
 
     @allure.title("TC-04: Регистрация дубликата курьера")
     @allure.description("Попытка создания двух идентичных курьеров")
-    def test_duplicate_courier_registration(self, create_courier, delete_courier):
+    def test_duplicate_courier_registration(self, create_and_delete_courier):
         with allure.step("Создание первого экземпляра курьера"):
-            first_response, courier_data = create_courier()
-            assert first_response.status_code == 201, "Создание первого курьера не удалось"
+            courier_data, courier_id = create_and_delete_courier
+            assert courier_id is not None, "Создание первого курьера не удалось"
         
         with allure.step("Попытка создания идентичной копии"):
-            duplicate_response, _ = create_courier(courier_data=courier_data)
-            assert duplicate_response.status_code == 409, (
-                f"Ожидалась ошибка дублирования (409), получен код {duplicate_response.status_code}"
+            response = requests.post(
+                Url.get_full_url(Url.CREATE_COURIER_ENDPOINT),
+                json=courier_data
             )
-        
-        with allure.step("Удаление созданного курьера"):
-            delete_response = delete_courier(courier_data)
-            assert delete_response.status_code == 200, "Ошибка при удалении курьера"
+            
+            expected_response = DataGenerator.get_expected_response("COURIER_CREATE_DUPLICATE")
+            assert response.status_code == expected_response["status_code"], (
+                f"Ожидалась ошибка дублирования ({expected_response['status_code']}), "
+                f"получен код {response.status_code}"
+            )
+            assert response.json() == expected_response["body"], (
+                f"Некорректное сообщение об ошибке"
+            )

@@ -6,12 +6,12 @@ from url import Url
 @allure.feature("Получение списка заказов")
 class TestOrdersList:
 
-    @allure.title("TC-12: Получение полного списка заказов")
+    @allure.title("TC-33: Получение полного списка заказов")
     @allure.description("Верификация корректного получения перечня всех существующих заказов")
     def test_retrieve_orders_list(self):
         with allure.step("Отправка GET-запроса для получения списка заказов"):
             response = requests.get(
-                f'{Url.BASE_URL}{Url.GET_ORDERS_LIST_ENDPOINT}'
+                Url.get_full_url(Url.GET_ORDERS_LIST_ENDPOINT)
             )
         
         with allure.step("Валидация успешного выполнения запроса"):

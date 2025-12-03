@@ -1,6 +1,11 @@
 class Url:
-    # Базовый URL
+    
     BASE_URL = 'https://qa-scooter.praktikum-services.ru/'
+    
+    @staticmethod
+    def get_full_url(endpoint):
+        """Получение полного URL путем конкатенации BASE_URL и endpoint"""
+        return f'{Url.BASE_URL}{endpoint}'
     
     # POST - Создание курьера
     CREATE_COURIER_ENDPOINT = 'api/v1/courier'

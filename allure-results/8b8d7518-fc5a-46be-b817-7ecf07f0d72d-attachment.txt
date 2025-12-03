@@ -1,0 +1,39 @@
+Тест упал: test_registration_with_existing_login
+Ошибка: self = <test_courier_creation.TestCreateCourier object at 0x00000215CE8C8590>
+create_and_delete_courier = ({'firstName': 'Онуфрий', 'login': 'andronikfrolov', 'password': '!!3&H81vqP'}, 664033)
+
+    @allure.title("TC-03: Регистрация с уже существующим логином")
+    @allure.description("Попытка регистрации курьера с занятым логином")
+    def test_registration_with_existing_login(self, create_and_delete_courier):
+        with allure.step("Первичная регистрация курьера"):
+            courier_data, courier_id = create_and_delete_courier
+            assert courier_id is not None, "Первичная регистрация не удалась"
+    
+        with allure.step("Подготовка данных с тем же логином"):
+            duplicate_data = courier_data.copy()
+            duplicate_data['password'] = DataGenerator.generate_courier_password()
+            duplicate_data["firstName"] = DataGenerator.generate_courier_first_name()
+    
+        with allure.step("Повторная регистрация с тем же логином"):
+            response = requests.post(
+                Url.get_full_url(Url.CREATE_COURIER_ENDPOINT),
+                json=duplicate_data
+            )
+    
+            expected_response = DataGenerator.get_expected_response("COURIER_CREATE_DUPLICATE")
+            assert response.status_code == expected_response["status_code"], (
+                f"Ожидалась ошибка конфликта ({expected_response['status_code']}), "
+                f"получен код {response.status_code}"
+            )
+>           assert response.json() == expected_response["body"], (
+                f"Некорректное сообщение об ошибке"
+            )
+E           AssertionError: Некорректное сообщение об ошибке
+E           assert {'code': 409,...уйте другой.'} == {'code': 409,...используется'}
+E             
+E             Omitting 1 identical items, use -vv to show
+E             Differing items:
+E             [0m{[33m'[39;49;00m[33mmessage[39;49;00m[33m'[39;49;00m: [33m'[39;49;00m[33mЭтот логин уже используется. Попробуйте другой.[39;49;00m[33m'[39;49;00m}[90m[39;49;00m != [0m{[33m'[39;49;00m[33mmessage[39;49;00m[33m'[39;49;00m: [33m'[39;49;00m[33mЭтот логин уже используется[39;49;00m[33m'[39;49;00m}[90m[39;49;00m
+E             Use -v to get more diff
+
+tests\test_courier_creation.py:124: AssertionError

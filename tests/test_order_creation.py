@@ -8,52 +8,56 @@ from url import Url
 @allure.feature("Создание заказа")
 class TestCreateOrder:
 
-    @allure.title("TC-11: Создание заказа с различными вариантами цветов")
-    @allure.description("Верификация создания заказов с разными комбинациями цветов самокатов")
-    @pytest.mark.parametrize("color_config", [
-        ["BLACK"],
-        ["GREY"],
-        ["BLACK", "GREY"],
-        []
-    ], ids=[
-        "Черный самокат",
-        "Серый самокат", 
-        "Два цвета",
-        "Без указания цвета"
-    ])
-    def test_order_creation_with_different_colors(self, color_config):
-        test_scenario = f"Цветовая конфигурация: {color_config}"
-        
-        with allure.step(f"Тестовый сценарий: {test_scenario}"):
+    @allure.title("TC-12: Создание заказа с черным цветом")
+    def test_create_order_with_black_color(self):
+        self._create_order_test(["BLACK"], "Черный цвет")
+
+    @allure.title("TC-13: Создание заказа с серым цветом")
+    def test_create_order_with_grey_color(self):
+        self._create_order_test(["GREY"], "Серый цвет")
+
+    @allure.title("TC-14: Создание заказа с обоими цветами")
+    def test_create_order_with_both_colors(self):
+        self._create_order_test(["BLACK", "GREY"], "Оба цвета")
+
+    @allure.title("TC-15: Создание заказа без указания цвета")
+    def test_create_order_without_color(self):
+        self._create_order_test(None, "Без указания цвета")
+
+    def _create_order_test(self, color_config, test_name):
+        """Вспомогательный метод для создания заказа"""
+        with allure.step(f"Тестовый сценарий: {test_name}"):
             with allure.step("Подготовка данных заказа"):
-                order_data = DataGenerator.ORDER_TEMPLATE.copy()
-                if color_config:  
-                    order_data["color"] = color_config
+                order_data = DataGenerator.create_order_data(color_config)
             
             with allure.step("Отправка запроса на создание заказа"):
                 response = requests.post(
-                    f'{Url.BASE_URL}{Url.CREATE_ORDER_ENDPOINT}', 
+                    Url.get_full_url(Url.CREATE_ORDER_ENDPOINT),
                     json=order_data
                 )
             
             with allure.step("Валидация успешного создания заказа"):
-                assert response.status_code == 201, (
-                    f"Ожидался код успешного создания 201, получен {response.status_code}"
+                expected_response = DataGenerator.get_expected_response("ORDER_CREATE_SUCCESS")
+                assert response.status_code == expected_response["status_code"], (
+                    f"Ожидался код {expected_response['status_code']}, "
+                    f"получен {response.status_code}"
                 )
-            
-            with allure.step("Проверка структуры ответа"):
+                
                 response_data = response.json()
                 assert "track" in response_data, (
-                    f"В ответе отсутствует обязательное поле 'track'. Получен ответ: {response_data}"
+                    f"В ответе отсутствует обязательное поле 'track'. "
+                    f"Получен ответ: {response_data}"
                 )
                 assert isinstance(response_data["track"], int), (
-                    f"Поле 'track' должно быть целым числом. Получено: {response_data['track']} (тип: {type(response_data['track']).__name__})"
+                    f"Поле 'track' должно быть целым числом. "
+                    f"Получено: {response_data['track']} "
+                    f"(тип: {type(response_data['track']).__name__})"
                 )
             
             with allure.step("Отмена тестового заказа"):
                 track_number = response_data["track"]
                 cancel_response = requests.put(
-                    f'{Url.BASE_URL}{Url.CANCEL_ORDER_ENDPOINT}', 
+                    Url.get_full_url(Url.CANCEL_ORDER_ENDPOINT),
                     params={"track": track_number}
                 )
                 assert cancel_response.status_code == 200, "Не удалось отменить тестовый заказ"
