@@ -91,7 +91,7 @@ class DataGenerator:
         },
         "ORDER_CREATE_SUCCESS": {
             "status_code": 201,
-            "body_has_track": True  
+            "body": {"ok": True}  
         },
         "ORDER_ACCEPT_SUCCESS": {
             "status_code": 200,

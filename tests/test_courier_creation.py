@@ -56,27 +56,35 @@ class TestCreateCourier:
             assert response.status_code == expected_status, (
                 f"Ожидался код {expected_status}, получен {response.status_code}"
             )
-            
-            if expected_status == 400:
-                expected_response = DataGenerator.get_expected_response("COURIER_CREATE_MISSING_DATA")
-                assert response.json() == expected_response["body"], (
-                    f"Некорректное сообщение об ошибке. "
-                    f"Ожидалось: {expected_response['body']}, "
-                    f"Получено: {response.json()}"
-                )
-            elif expected_status == 201:
-                expected_response = DataGenerator.get_expected_response("COURIER_CREATE_SUCCESS")
-                assert response.json() == expected_response["body"], (
-                    f"Ожидался ответ подтверждения, получен {response.json()}"
-                )
-                login_response = requests.post(
-                    Url.get_full_url(Url.LOGIN_COURIER_ENDPOINT),
-                    data={"login": courier_data.get("login", ""), 
-                          "password": courier_data.get("password", "")}
-                )
-                if login_response.status_code == 200:
-                    courier_id = login_response.json()["id"]
-                    requests.delete(Url.get_full_url(Url.DELETE_COURIER_ENDPOINT + str(courier_id)))
+
+    @allure.title("TC-01.1: Проверка сообщения об ошибке при неполных данных")
+    @allure.description("Верификация корректности сообщения об ошибке при отсутствии обязательных полей")
+    @pytest.mark.parametrize("login, password, first_name", [
+        (None, "testpass123", DataGenerator.JSON_NULL),
+        (DataGenerator.FAKER.user_name(), None, ""),
+        (DataGenerator.FAKER.user_name(), "qwerty789", None),
+    ])
+    def test_error_messages_for_missing_fields(self, login, password, first_name):
+        """Тест проверки сообщений об ошибках при неполных данных"""
+        courier_data = DataGenerator.create_courier_data()
+        courier_data = DataGenerator.modify_data(courier_data, "login", login)
+        courier_data = DataGenerator.modify_data(courier_data, "password", password)
+        courier_data = DataGenerator.modify_data(courier_data, "firstName", first_name)
+        
+        response = requests.post(
+            Url.get_full_url(Url.CREATE_COURIER_ENDPOINT),
+            json=courier_data
+        )
+        
+        expected_response = DataGenerator.get_expected_response("COURIER_CREATE_MISSING_DATA")
+        assert response.status_code == expected_response["status_code"], (
+            f"Ожидался код {expected_response['status_code']}, получен {response.status_code}"
+        )
+        assert response.json() == expected_response["body"], (
+            f"Некорректное сообщение об ошибке. "
+            f"Ожидалось: {expected_response['body']}, "
+            f"Получено: {response.json()}"
+        )
 
     @allure.title("TC-02: Успешная регистрация нового курьера")
     @allure.description("Позитивный сценарий создания уникального курьера")

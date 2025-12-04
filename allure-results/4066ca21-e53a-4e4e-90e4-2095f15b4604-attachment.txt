@@ -1,0 +1,15 @@
+Тест упал: test_authentication_with_invalid_credentials
+Ошибка: self = <test_courier_login.TestCourierLogin object at 0x0000021AAB2DDCD0>
+create_and_delete_courier = ({'firstName': 'Кондратий', 'login': 'regina2010', 'password': '%9T@nMiwfB'}, None)
+
+    @allure.title("TC-08: Аутентификация с неверными логином и паролем")
+    @allure.description("Верификация обработки полностью неверных учетных данных")
+    def test_authentication_with_invalid_credentials(self, create_and_delete_courier):
+        """Тест авторизации с полностью неверными данными"""
+        with allure.step("Создание тестового курьера"):
+            courier_data, courier_id = create_and_delete_courier
+>           assert courier_id is not None, "Курьер не был создан"
+E           AssertionError: Курьер не был создан
+E           assert None is not None
+
+tests\test_courier_login.py:103: AssertionError

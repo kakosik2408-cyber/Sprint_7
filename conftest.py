@@ -12,7 +12,7 @@ def create_and_delete_courier():
     
     create_response = requests.post(
         Url.get_full_url(Url.CREATE_COURIER_ENDPOINT),
-        data=courier_data
+        json=courier_data  
     )
     
     courier_id = None
@@ -42,7 +42,7 @@ def create_courier_only():
     
     response = requests.post(
         Url.get_full_url(Url.CREATE_COURIER_ENDPOINT),
-        data=courier_data
+        json=courier_data  
     )
     
     if response.status_code == 201:
@@ -57,7 +57,7 @@ def delete_courier():
         with allure.step("Получение ID курьера для удаления"):
             login_response = requests.post(
                 Url.get_full_url(Url.LOGIN_COURIER_ENDPOINT),
-                json=courier_data
+                data=courier_data  
             )
             courier_id = login_response.json()['id']
         
@@ -76,7 +76,7 @@ def get_courier_id():
         with allure.step("Получение ID курьера через авторизацию"):
             login_response = requests.post(
                 Url.get_full_url(Url.LOGIN_COURIER_ENDPOINT),
-                json=courier_data
+                data=courier_data  
             )
             courier_id = login_response.json()['id']
             return courier_id
@@ -90,7 +90,7 @@ def login_courier():
         with allure.step("Авторизация курьера"):
             response = requests.post(
                 Url.get_full_url(Url.LOGIN_COURIER_ENDPOINT),
-                json=courier_data
+                data=courier_data  
             )
             return response
     return _login_courier
@@ -159,7 +159,7 @@ def setup_courier():
     courier_data = DataGenerator.create_courier_data()
     create_courier = requests.post(
         Url.get_full_url(Url.CREATE_COURIER_ENDPOINT),
-        data=courier_data
+        json=courier_data  
     )
     
     if create_courier.status_code != 201:
