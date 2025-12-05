@@ -1,0 +1,29 @@
+Тест упал: test_delete_courier_with_nonexistent_identifier
+Ошибка: self = <test_courier_delete.TestDeleteCourier object at 0x0000021AAB2CF690>
+
+    @allure.title("TC-24: Удаление курьера с несуществующим идентификатором")
+    @allure.description("Верификация обработки запроса на удаление с некорректным ID курьера")
+    def test_delete_courier_with_nonexistent_identifier(self):
+        with allure.step("Подготовка тестовых данных с несуществующим ID"):
+            nonexistent_id = "3000000"
+    
+        with allure.step("Отправка DELETE-запроса с некорректным ID"):
+            response = requests.delete(
+                Url.get_full_url(Url.DELETE_COURIER_ENDPOINT + nonexistent_id)
+            )
+    
+        with allure.step("Валидация ответа с ошибкой 'Не найдено'"):
+            expected_response = DataGenerator.get_expected_response("COURIER_DELETE_NOT_FOUND")
+            assert response.status_code == expected_response["status_code"], (
+                f"Ожидался код {expected_response['status_code']}, получен {response.status_code}"
+            )
+>           assert response.json() == expected_response["body"], "Некорректное сообщение об ошибке"
+E           AssertionError: Некорректное сообщение об ошибке
+E           assert {'code': 404,...аким id нет.'} == {'code': 404,...таким id нет'}
+E             
+E             Omitting 1 identical items, use -vv to show
+E             Differing items:
+E             [0m{[33m'[39;49;00m[33mmessage[39;49;00m[33m'[39;49;00m: [33m'[39;49;00m[33mКурьера с таким id нет.[39;49;00m[33m'[39;49;00m}[90m[39;49;00m != [0m{[33m'[39;49;00m[33mmessage[39;49;00m[33m'[39;49;00m: [33m'[39;49;00m[33mКурьера с таким id нет[39;49;00m[33m'[39;49;00m}[90m[39;49;00m
+E             Use -v to get more diff
+
+tests\test_courier_delete.py:39: AssertionError

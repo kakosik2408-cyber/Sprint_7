@@ -1,0 +1,31 @@
+Тест упал: test_error_messages_for_missing_fields[varfolome_46-qwerty789-None]
+Ошибка: self = <test_courier_creation.TestCreateCourier object at 0x0000021AAB2CCD50>, login = 'varfolome_46', password = 'qwerty789', first_name = None
+
+    @allure.title("TC-01.1: Проверка сообщения об ошибке при неполных данных")
+    @allure.description("Верификация корректности сообщения об ошибке при отсутствии обязательных полей")
+    @pytest.mark.parametrize("login, password, first_name", [
+        (None, "testpass123", DataGenerator.JSON_NULL),
+        (DataGenerator.FAKER.user_name(), None, ""),
+        (DataGenerator.FAKER.user_name(), "qwerty789", None),
+    ])
+    def test_error_messages_for_missing_fields(self, login, password, first_name):
+        """Тест проверки сообщений об ошибках при неполных данных"""
+        courier_data = DataGenerator.create_courier_data()
+        courier_data = DataGenerator.modify_data(courier_data, "login", login)
+        courier_data = DataGenerator.modify_data(courier_data, "password", password)
+        courier_data = DataGenerator.modify_data(courier_data, "firstName", first_name)
+    
+        response = requests.post(
+            Url.get_full_url(Url.CREATE_COURIER_ENDPOINT),
+            json=courier_data
+        )
+    
+        expected_response = DataGenerator.get_expected_response("COURIER_CREATE_MISSING_DATA")
+>       assert response.status_code == expected_response["status_code"], (
+            f"Ожидался код {expected_response['status_code']}, получен {response.status_code}"
+        )
+E       AssertionError: Ожидался код 400, получен 201
+E       assert 201 == 400
+E        +  where 201 = <Response [201]>.status_code
+
+tests\test_courier_creation.py:80: AssertionError
